@@ -1,0 +1,62 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+USE_PROCD=1
+
+# 服务名称
+SERVICE_NAME="device_online_sync_ha"
+SERVICE_BIN="/usr/bin/device_online_sync_ha.sh"
+CONFIG_FILE="/etc/config/device_online_sync_ha.conf"
+LOG_FILE="/var/log/device_online_sync_ha.log"
+
+# 启动服务
+start_service() {
+    # 检查配置文件是否存在
+    if [ ! -f "$CONFIG_FILE" ]; then
+        echo "错误：配置文件 $CONFIG_FILE 不存在"
+        echo "请先创建配置文件或复制示例配置文件"
+        return 1
+    fi
+
+    # 检查脚本文件是否存在
+    if [ ! -f "$SERVICE_BIN" ]; then
+        echo "错误：脚本文件 $SERVICE_BIN 不存在"
+        echo "请确保脚本已正确安装"
+        return 1
+    fi
+
+    # 设置执行权限
+    chmod +x "$SERVICE_BIN"
+
+    # 启动服务
+    procd_open_instance
+    procd_set_param command "$SERVICE_BIN" start
+    procd_close_instance
+
+    echo "设备监控服务已启动"
+}
+
+# 停止服务
+stop_service() {
+    if [ -f "$SERVICE_BIN" ]; then
+        "$SERVICE_BIN" stop
+        echo "设备监控服务已停止"
+    fi
+}
+
+# 重启服务
+restart() {
+    if [ -f "$SERVICE_BIN" ]; then
+        "$SERVICE_BIN" restart
+        echo "设备监控服务已重启"
+    fi
+}
+
+# 服务状态
+status() {
+    if [ -f "$SERVICE_BIN" ]; then
+        "$SERVICE_BIN" status
+    else
+        echo "设备监控服务未安装"
+    fi
+}

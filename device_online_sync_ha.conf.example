@@ -1,0 +1,31 @@
+# OpenWrt设备监控配置文件示例
+# 请复制此文件到 /etc/config/device_online_sync_ha.conf 并修改配置
+
+# 监控的设备MAC地址列表，每行一个
+# 可以通过以下命令查看当前连接的设备MAC地址：
+# arp -i br-lan | grep -v incomplete
+DEVICES='
+00:11:22:33:44:55
+AA:BB:CC:DD:EE:FF
+11:22:33:44:55:66
+'
+
+# Home Assistant配置
+# 请将以下地址替换为您的Home Assistant实际地址
+HA_URL=http://192.168.1.100:8123
+
+# 长期访问令牌，在Home Assistant中生成：
+# 配置 -> 用户 -> 长期访问令牌
+HA_TOKEN=your_long_lived_access_token_here
+
+# 要控制的开关实体ID
+# 可以在Home Assistant开发者工具中查看实体ID
+HA_ENTITY_ID=switch.your_switch_name
+
+# 检查间隔（秒）
+# 建议设置为30-60秒，避免过于频繁的检查
+CHECK_INTERVAL=30
+
+# 网络接口名称
+# 通常是 br-lan，可以通过 ifconfig 命令查看
+NETWORK_INTERFACE=br-lan
