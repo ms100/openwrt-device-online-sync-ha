@@ -32,7 +32,7 @@ load_config() {
     fi
 
     log "配置加载成功"
-    log "监控设备数量: $(echo "$DEVICES" | wc -l)"
+    log "监控设备数量: $(echo "$DEVICES" | grep -v '^$' | wc -l)"
     log "Home Assistant URL: $HA_URL"
     log "开关实体ID: $HA_ENTITY_ID"
 }
@@ -104,7 +104,6 @@ call_ha_api() {
 # 主监控循环
 monitor_loop() {
     local last_state="unknown"
-    local off_nums=0
 
     log "开始监控循环，检查间隔: ${CHECK_INTERVAL}秒"
 
@@ -122,7 +121,6 @@ monitor_loop() {
             current_state="off"
         elif [ "$online_count" -gt 0 ]; then
             current_state="on"
-            off_nums=0
         else
             current_state="unknown"
         fi
@@ -130,13 +128,9 @@ monitor_loop() {
         # 如果状态发生变化，调用Home Assistant API
         if [ "$current_state" != "$last_state" ] && [ "$current_state" != "unknown" ]; then
             if [ "$current_state" = "off" ]; then
-                off_nums=$((off_nums + 1))
-                if [ "$off_nums" -ge 3 ]; then
-                    call_ha_api "off"
-                    log "状态变化: $last_state -> $current_state"
-                    last_state="$current_state"
-                    off_nums=0
-                fi
+                call_ha_api "off"
+                log "状态变化: $last_state -> $current_state"
+                last_state="$current_state"
             elif [ "$current_state" = "on" ]; then
                 call_ha_api "on"
                 log "状态变化: $last_state -> $current_state"
@@ -168,12 +162,14 @@ start_monitor() {
     # 加载配置
     load_config
 
-    # 启动监控循环
-    monitor_loop &
-
     # 保存PID
-    echo $! >"$PID_FILE"
-    log "监控服务已启动 (PID: $!)"
+    echo $$ >"$PID_FILE"
+    log "监控服务已启动 (PID: $$)"
+
+    # 启动监控循环
+    monitor_loop
+
+
 }
 
 # 停止监控
@@ -199,7 +195,7 @@ status_monitor() {
     if [ -f "$PID_FILE" ]; then
         local pid=$(cat "$PID_FILE")
         if kill -0 "$pid" 2>/dev/null; then
-            log "监控服务正在运行 (PID: $pid)"
+            echo "监控服务正在运行 (PID: $pid)"
 
             # 显示当前设备状态
             if [ -f "$CONFIG_FILE" ]; then
@@ -207,14 +203,14 @@ status_monitor() {
                 local device_status=$(check_all_devices)
                 local online_count=$(echo "$device_status" | cut -d: -f1)
                 local total_count=$(echo "$device_status" | cut -d: -f2)
-                log "当前设备状态: $online_count/$total_count 在线"
+                echo "当前设备状态: $online_count/$total_count 在线"
             fi
         else
-            log "监控服务未运行 (PID文件过期)"
+            echo "监控服务未运行 (PID文件过期)"
             rm -f "$PID_FILE"
         fi
     else
-        log "监控服务未运行"
+        echo "监控服务未运行"
     fi
 }
 

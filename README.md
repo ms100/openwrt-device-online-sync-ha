@@ -139,6 +139,9 @@ device_online_sync_ha.sh stop
 # 查看状态
 device_online_sync_ha.sh status
 
+# 重启监控
+device_online_sync_ha.sh restart
+
 # 显示帮助
 device_online_sync_ha.sh help
 ```
